@@ -35,6 +35,10 @@ func main() {
 // explicitly so tests can drive it without touching the real process
 // environment or network.
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	if len(args) > 0 && args[0] == "tui" {
+		return runTUI(args[1:], stderr)
+	}
+
 	fs := flag.NewFlagSet("botsmith", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	resumeID := fs.String("resume", "", "resume an existing session by ID")

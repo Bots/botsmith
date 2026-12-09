@@ -62,7 +62,7 @@ in skills. The loop's only job is message bookkeeping and tool dispatch.
 - Multiple providers / provider auto-detection.
 - Skills, memory, MCP client support.
 - Subagent delegation, cron, background jobs.
-- Desktop app, TUI, messaging gateway.
+- Desktop app, messaging gateway.
 - Fuzzy-match file editing (literal exact-match only for MVP).
 - Config beyond the two env vars above.
 
@@ -183,6 +183,52 @@ the loop itself is proven useful.
 - [x] `install.sh` verified from a clean shell (no existing `~/.botsmith`
       or cached binary).
 - [x] README's Build section still matches the actual build command.
+
+## Post-MVP
+
+### M9 — interactive TUI (done)
+- Files: `internal/tui/` (model, styles, runner, list items, messages),
+  `cmd/botsmith/tui.go`, `internal/session/list.go` (+ test).
+- `botsmith tui [--model] [--yes] [--resume <id>]`: a bubbletea
+  (github.com/charmbracelet/bubbletea + lipgloss + bubbles) full-screen
+  app. Session picker screen (existing sessions from `~/.botsmith/sessions`
+  via the new `session.List`/`session.ListIn`, newest first, plus a
+  "+ New session" entry) transitions into a chat screen: scrollable
+  viewport, multi-line input (enter sends, ctrl+j inserts a newline),
+  live token streaming, assistant/tool-call/tool-result cards, a status
+  bar (model name + busy spinner), and an in-UI yes/no modal that gates
+  `shell_exec` instead of the plain CLI's stdin prompt (bubbletea owns
+  stdin while running, so `cmd/botsmith/approval.go`'s approach doesn't
+  apply here -- see `internal/tui/runner.go`'s `approver`). `--yes`
+  bypasses the modal, same semantics as the one-shot CLI's `--yes`.
+  Unlike one-shot mode, the TUI's chat screen is multi-turn: it keeps
+  looping (`agent.Continue`) across however many prompts the user sends
+  in one sitting, not just one exchange.
+- The agent loop itself (`internal/agent`) needed no changes: its
+  existing `Output io.Writer` (streamed deltas) and `OnMessage
+  func(llm.ChatMessage)` (every appended message) hooks were exactly
+  what the TUI needed to drive a live view instead of a plain stdout
+  stream -- see `internal/tui/runner.go`'s `streamWriter` and
+  `internal/tui/model.go`'s `buildAgent`.
+- Validation: `go build ./...`, `go vet ./...`, `go test ./...` all
+  clean on linux/arm64 (Raspberry Pi) and the dependency set resolves
+  with `go mod tidy`. Manually exercised end to end over a real pty
+  session: session picker renders, "+ New session" transitions into
+  the chat screen, a submitted prompt renders a user bubble, makes a
+  real HTTP call to the configured provider (streaming path), shows
+  the busy spinner, and renders a real API error response in the error
+  box when the call fails -- multiple turns in the same session, and a
+  clean quit via ctrl+c, all confirmed working. No real (non-stub)
+  provider call was exercised end-to-end successfully (same caveat
+  as any dev-environment run without a funded API key) -- the HTTP
+  plumbing, streaming callback wiring, and render pipeline are
+  confirmed correct; a true success-path manual run (valid key, real
+  model reply, approved shell_exec) is still worth doing once a key is
+  available.
+- Risk carried forward: `github.com/charmbracelet/bubbles` and
+  `lipgloss` v1 are both flagged deprecated upstream in favor of their
+  v2/`charm.land` successors. v1 is what's vendored here (stable,
+  widely used); revisit if v1 stops receiving fixes.
 
 ## Risks / open questions
 
