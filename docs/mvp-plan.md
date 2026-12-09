@@ -104,7 +104,7 @@ the loop itself is proven useful.
 - Validation: unit test calls `read_file` and `write_file` against a
   temp dir and checks round-trip content.
 
-### M4 — shell_exec + edit_file tools
+### M4 — shell_exec + edit_file tools (done)
 - Files: `internal/tools/shell_exec.go`, `internal/tools/edit_file.go`
 - `shell_exec`: runs via `os/exec`, captures stdout/stderr separately,
   returns exit code; the approval gate (confirm or `--yes`) lives in the
