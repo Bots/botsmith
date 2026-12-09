@@ -127,7 +127,7 @@ the loop itself is proven useful.
   call then a final answer) and asserts the loop terminates with the
   right output and exactly the expected tool was invoked.
 
-### M6 — session transcript
+### M6 — session transcript (done)
 - Files: `internal/session/transcript.go`
 - Append-only JSONL writer, one line per message, flushed (not just
   buffered) after every write.
