@@ -115,7 +115,7 @@ the loop itself is proven useful.
 - Validation: unit tests for both; `edit_file` has a case proving it
   refuses an ambiguous 2-occurrence match.
 
-### M5 — the agent loop
+### M5 — the agent loop (done)
 - Files: `internal/agent/loop.go`
 - `Run(ctx, systemPrompt, userPrompt string) error`: builds the message
   list, calls `llm.Client.Complete`, if the response has tool calls,
