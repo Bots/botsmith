@@ -3,10 +3,11 @@
 An autonomous coding agent CLI, in the same category as Claude Code, Codex
 CLI, and Hermes Agent. Single static binary, no runtime dependency.
 
-Status: **MVP shipped (v0.1.0)**. One-shot CLI, OpenAI-compatible
-provider, 4 tools, streaming output, resumable sessions. See
-[docs/mvp-plan.md](docs/mvp-plan.md) for the build plan, current scope,
-and what's deliberately not built yet.
+Status: **MVP shipped (v0.1.0), interactive TUI added post-MVP**. One-shot
+CLI, OpenAI-compatible provider, 4 tools, streaming output, resumable
+sessions, and `botsmith tui` for a full-screen session picker + multi-turn
+chat. See [docs/mvp-plan.md](docs/mvp-plan.md) for the build plan, current
+scope, and what's deliberately not built yet.
 
 ## Install
 
@@ -30,6 +31,10 @@ export BOTSMITH_MODEL=openai/gpt-4o-mini                 # any model slug that b
 botsmith "read go.mod and tell me the Go version"
 botsmith --yes "list the files in this directory"        # --yes skips the shell_exec confirmation
 botsmith --resume <session-id-printed-to-stderr> "now also run the tests"
+
+botsmith tui                              # interactive TUI: session picker + multi-turn chat
+botsmith tui --resume <session-id>        # jump straight into an existing session
+botsmith tui --yes                        # skip the in-UI shell_exec approval modal
 ```
 
 ## Why
@@ -57,10 +62,12 @@ of short-lived tool calls.
 
 ## Status / non-goals (for now)
 
-No desktop app, no messaging-platform gateway, no TUI, no skins. Those
-are the kind of surface area that causes identity/config drift once a
-project outgrows a single core team — deliberately deferred until the
-CLI core is solid. See docs/mvp-plan.md for exact MVP scope.
+No desktop app, no messaging-platform gateway, no skins. The TUI (M9)
+covers the interactive-terminal-UI item that was originally deferred here;
+the rest of this list is the kind of surface area that causes
+identity/config drift once a project outgrows a single core team --
+deliberately deferred until the CLI/TUI core is solid. See docs/mvp-plan.md
+for exact scope.
 
 ## Build from source
 
