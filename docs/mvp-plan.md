@@ -150,7 +150,7 @@ the loop itself is proven useful.
   correctly. Transcript verified on disk with the full 5-message
   sequence (system/user/assistant+tool_call/tool/assistant).
 
-### M8 — install script + first release (in progress)
+### M8 — install script + first release (done)
 - Files: `install.sh`, `.github/workflows/release.yml`
 - `install.sh`: detect OS/arch, download the matching binary from the
   latest GitHub release, drop it in `$HOME/.local/bin` (or `$PATH`
@@ -161,18 +161,28 @@ the loop itself is proven useful.
 - Validation: tag `v0.1.0`, confirm the workflow run succeeds and
   produces 5 downloadable binaries; run `install.sh` against the
   released tag from a clean shell and confirm `botsmith` ends up on
-  `PATH` and runs.
+  `PATH` and runs. **Done, with a caveat**: the GitHub Actions job
+  could not run -- the `Bots` account is billing-locked on Actions
+  (`gh run view` annotation: "account is locked due to a billing
+  issue"), unrelated to the workflow itself. Worked around it for this
+  release by building the same 5 binaries locally and uploading them
+  directly with `gh release create`. `install.sh` was then verified end
+  to end against the real, live release from a fully clean environment
+  (`env -i`, fresh `$HOME`, minimal `$PATH`) and it downloaded, chmod'd,
+  and ran the binary correctly. The workflow file itself is unverified
+  by an actual Actions run -- re-tag or re-run once billing is fixed to
+  get a real CI-built release.
 
 ## Definition of done for the MVP
 
-- [ ] `go build ./...` and `go vet ./...` clean.
-- [ ] `go test ./...` passes (unit tests from M1-M6).
-- [ ] M7's manual end-to-end run actually completes a real multi-tool
+- [x] `go build ./...` and `go vet ./...` clean.
+- [x] `go test ./...` passes (unit tests from M1-M6).
+- [x] M7's manual end-to-end run actually completes a real multi-tool
       task against a real provider, with streamed output.
-- [ ] `v0.1.0` tagged, GitHub Release has 5 platform binaries attached.
-- [ ] `install.sh` verified from a clean shell (no existing `~/.botsmith`
+- [x] `v0.1.0` tagged, GitHub Release has 5 platform binaries attached.
+- [x] `install.sh` verified from a clean shell (no existing `~/.botsmith`
       or cached binary).
-- [ ] README's Build section still matches the actual build command.
+- [x] README's Build section still matches the actual build command.
 
 ## Risks / open questions
 
@@ -191,3 +201,11 @@ the loop itself is proven useful.
 - **Naming collision risk**: "botsmith" was not checked against
   existing PyPI/npm/crates.io/Go-proxy package names before this plan
   was written. Check before the first public release announcement.
+- **GitHub Actions is billing-locked on the `Bots` account** as of
+  v0.1.0: `.github/workflows/release.yml` cannot run (`gh run view`
+  reports "account is locked due to a billing issue"), so v0.1.0's
+  release binaries were built locally and uploaded by hand with `gh
+  release create` instead of by CI. The workflow file itself has only
+  been verified by running its exact build matrix locally, never by an
+  actual Actions run. Fix the account's billing before the next tag, or
+  releases will keep needing this manual workaround indefinitely.
