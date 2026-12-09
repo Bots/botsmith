@@ -32,10 +32,17 @@ botsmith "read go.mod and tell me the Go version"
 botsmith --yes "list the files in this directory"        # --yes skips the shell_exec confirmation
 botsmith --resume <session-id-printed-to-stderr> "now also run the tests"
 
-botsmith tui                              # interactive TUI: session picker + multi-turn chat
-botsmith tui --resume <session-id>        # jump straight into an existing session
-botsmith tui --yes                        # skip the in-UI shell_exec approval modal
+botsmith tui                 # interactive TUI, no env vars needed --
+                              # it asks for your API key/model on first run
+botsmith tui --resume <id>   # jump straight into an existing session
+botsmith tui --yes           # skip the inline shell_exec approval prompt
 ```
+
+The TUI is styled after Claude Code's own CLI: a plain scrolling
+transcript (no boxes), a bare `> ` prompt, markdown-rendered replies,
+compact one-line tool-call bullets. `/help` inside it lists slash
+commands (`/new`, `/resume`, `/sessions`, `/model`, `/clear`, `/quit`);
+`@partial/path` autocompletes a file reference as you type it.
 
 ## Why
 

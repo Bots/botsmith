@@ -186,47 +186,77 @@ the loop itself is proven useful.
 
 ## Post-MVP
 
-### M9 — interactive TUI (done)
-- Files: `internal/tui/` (model, styles, runner, list items, messages),
-  `cmd/botsmith/tui.go`, `internal/session/list.go` (+ test).
+### M9 — interactive TUI (done, redesigned after first-pass review)
+- Files: `internal/tui/` (model, styles, runner, mentions, markdown,
+  messages), `internal/config/` (+ test), `cmd/botsmith/tui.go`,
+  `internal/session/list.go` (+ test).
 - `botsmith tui [--model] [--yes] [--resume <id>]`: a bubbletea
-  (github.com/charmbracelet/bubbletea + lipgloss + bubbles) full-screen
-  app. Session picker screen (existing sessions from `~/.botsmith/sessions`
-  via the new `session.List`/`session.ListIn`, newest first, plus a
-  "+ New session" entry) transitions into a chat screen: scrollable
-  viewport, multi-line input (enter sends, ctrl+j inserts a newline),
-  live token streaming, assistant/tool-call/tool-result cards, a status
-  bar (model name + busy spinner), and an in-UI yes/no modal that gates
-  `shell_exec` instead of the plain CLI's stdin prompt (bubbletea owns
-  stdin while running, so `cmd/botsmith/approval.go`'s approach doesn't
-  apply here -- see `internal/tui/runner.go`'s `approver`). `--yes`
-  bypasses the modal, same semantics as the one-shot CLI's `--yes`.
-  Unlike one-shot mode, the TUI's chat screen is multi-turn: it keeps
-  looping (`agent.Continue`) across however many prompts the user sends
-  in one sitting, not just one exchange.
+  (github.com/charmbracelet/bubbletea + lipgloss + glamour; bubbles for
+  textarea/textinput/viewport/spinner) full-screen app styled after
+  Claude Code's own CLI look (plain scrolling transcript, no
+  boxes/borders, a bare `> ` prompt) in red instead of its usual accent
+  color. The first pass of this milestone used a bordered-card look
+  with a separate full-screen session-picker list; both were reworked
+  after review in favor of this plainer, Claude-Code-like design and
+  slash commands.
+- Features:
+  - First-run setup screen: if no API key/model is resolved from env
+    vars or a saved `~/.botsmith/config.yaml`, the TUI asks for API
+    key / base URL / model (tab between fields, enter on the last one
+    saves and continues) instead of hard-failing like the one-shot
+    CLI does. `internal/config` persists it (0600, since it holds a
+    key) so this is a one-time cost. See `cmd/botsmith/tui.go`'s
+    resolution order: env > `--model` flag > saved config > setup
+    screen.
+  - No separate picker screen: slash commands replace it --
+    `/new`, `/resume [id]` (no id: lists sessions), `/sessions`,
+    `/model [name]`, `/clear`, `/help`, `/quit`/`/exit`.
+  - Live token streaming, markdown-rendered assistant replies
+    (`internal/tui/markdown.go`, glamour with a red stylesheet;
+    streaming shows raw text with a trailing cursor block, then swaps
+    to the rendered version once the message is final -- partial
+    markdown mid-stream renders badly, so it isn't attempted),
+    one-line tool-call bullets (`⏺ name(args)`) and collapsed,
+    indented tool-result lines (`⎿ ...`, `+N more lines`), an inline
+    `[y/n]` approval prompt for `shell_exec` instead of a modal dialog
+    (bubbletea owns stdin while running, so `cmd/botsmith/approval.go`'s
+    stdin-prompt approach doesn't apply here -- see
+    `internal/tui/runner.go`'s `approver`). `--yes` bypasses it, same
+    semantics as the one-shot CLI's `--yes`.
+  - `@`-mention file-path autocomplete in the input (tail-of-input
+    only -- completes an `@query` at the END of what's typed so far;
+    not mid-line insertion, since bubbles' textarea doesn't expose a
+    clean byte-offset cursor API to make that safe -- documented
+    scope cut in `internal/tui/mentions.go`). Tab/enter accepts the
+    highlighted match, up/down moves the selection.
+  - Multi-turn: the chat screen keeps looping (`agent.Continue`)
+    across however many prompts the user sends in one sitting.
 - The agent loop itself (`internal/agent`) needed no changes: its
   existing `Output io.Writer` (streamed deltas) and `OnMessage
   func(llm.ChatMessage)` (every appended message) hooks were exactly
-  what the TUI needed to drive a live view instead of a plain stdout
-  stream -- see `internal/tui/runner.go`'s `streamWriter` and
+  what the TUI needed to drive a live view -- see
+  `internal/tui/runner.go`'s `streamWriter` and
   `internal/tui/model.go`'s `buildAgent`.
 - Validation: `go build ./...`, `go vet ./...`, `go test ./...` all
-  clean on linux/arm64 (Raspberry Pi) and the dependency set resolves
-  with `go mod tidy`. Manually exercised end to end over a real pty
-  session: session picker renders, "+ New session" transitions into
-  the chat screen, a submitted prompt renders a user bubble, makes a
-  real HTTP call to the configured provider (streaming path), shows
-  the busy spinner, and renders a real API error response in the error
-  box when the call fails -- multiple turns in the same session, and a
-  clean quit via ctrl+c, all confirmed working. No real (non-stub)
-  provider call was exercised end-to-end successfully (same caveat
-  as any dev-environment run without a funded API key) -- the HTTP
-  plumbing, streaming callback wiring, and render pipeline are
-  confirmed correct; a true success-path manual run (valid key, real
-  model reply, approved shell_exec) is still worth doing once a key is
-  available.
-- Risk carried forward: `github.com/charmbracelet/bubbles` and
-  `lipgloss` v1 are both flagged deprecated upstream in favor of their
+  clean (both on the dev machine, linux/amd64, and linux/arm64 on a
+  Raspberry Pi for the first pass). Manually exercised end to end over
+  a real pty session after the redesign: first-run setup screen
+  renders and accepts tabbed input, saves `~/.botsmith/config.yaml`
+  (verified on disk, 0600), transitions into chat; `/help` and
+  `/model` (no-arg) render correctly; typing `@READM` then enter
+  showed the autocomplete popup and completed it to `@README.md`
+  (confirmed this is accept-the-suggestion, not send -- sending
+  requires a second enter once no suggestion is active); the actual
+  send then made a real HTTP call to the configured provider, got a
+  real 401 (fake key), and rendered it plainly (no box) below the
+  transcript, with the status line returning to "ready". Not yet
+  exercised: a real successful model reply (so markdown rendering and
+  a true `shell_exec` approval round-trip are unverified beyond code
+  review) -- no funded API key was available during this session;
+  worth a follow-up manual run once there is one.
+- Risk carried forward: `github.com/charmbracelet/bubbles`, `lipgloss`,
+  and `glamour` are all from the same charm.sh ecosystem; `bubbles`
+  and `lipgloss` v1 are flagged deprecated upstream in favor of
   v2/`charm.land` successors. v1 is what's vendored here (stable,
   widely used); revisit if v1 stops receiving fixes.
 

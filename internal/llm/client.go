@@ -30,15 +30,22 @@ func NewClientFromEnv() (*Client, error) {
 	if key == "" {
 		return nil, fmt.Errorf("BOTSMITH_API_KEY is not set")
 	}
-	base := os.Getenv("BOTSMITH_BASE_URL")
-	if base == "" {
-		base = DefaultBaseURL
+	return NewClient(key, os.Getenv("BOTSMITH_BASE_URL")), nil
+}
+
+// NewClient builds a Client directly from an API key and base URL,
+// for callers that don't source either from the environment (e.g.
+// the TUI's first-run setup screen, internal/tui's submitSetup). An
+// empty baseURL falls back to DefaultBaseURL.
+func NewClient(apiKey, baseURL string) *Client {
+	if baseURL == "" {
+		baseURL = DefaultBaseURL
 	}
 	return &Client{
-		BaseURL:    base,
-		APIKey:     key,
+		BaseURL:    baseURL,
+		APIKey:     apiKey,
 		HTTPClient: &http.Client{Timeout: 120 * time.Second},
-	}, nil
+	}
 }
 
 // Complete performs one non-streaming POST /chat/completions call.
