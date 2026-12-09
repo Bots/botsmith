@@ -150,7 +150,7 @@ the loop itself is proven useful.
   correctly. Transcript verified on disk with the full 5-message
   sequence (system/user/assistant+tool_call/tool/assistant).
 
-### M8 — install script + first release
+### M8 — install script + first release (in progress)
 - Files: `install.sh`, `.github/workflows/release.yml`
 - `install.sh`: detect OS/arch, download the matching binary from the
   latest GitHub release, drop it in `$HOME/.local/bin` (or `$PATH`
