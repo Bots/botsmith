@@ -1,0 +1,6 @@
+botsmith
+*.o
+*.a
+.DS_Store
+.env
+*.local.yml
