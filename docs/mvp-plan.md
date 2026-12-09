@@ -136,7 +136,7 @@ the loop itself is proven useful.
   calling a close/flush step the code doesn't need), reopen, confirm all
   N lines are present and parse.
 
-### M7 — CLI wiring
+### M7 — CLI wiring (done)
 - Files: `cmd/botsmith/main.go` (replaces the placeholder)
 - Flag parsing (`flag` stdlib is enough for MVP: positional prompt,
   `--resume`, `--yes`).
@@ -144,7 +144,11 @@ the loop itself is proven useful.
   tokens as they arrive.
 - Validation: manual run against a real provider (OpenRouter free tier
   or local llama.cpp server) doing a real two-tool-call task (e.g. "read
-  go.mod and tell me the Go version") end to end.
+  go.mod and tell me the Go version") end to end. **Done**: ran against
+  OpenRouter (`openai/gpt-4o-mini`), prompt "read go.mod and tell me the
+  Go version" -> model called `read_file`, got back `go 1.27.5`, answered
+  correctly. Transcript verified on disk with the full 5-message
+  sequence (system/user/assistant+tool_call/tool/assistant).
 
 ### M8 — install script + first release
 - Files: `install.sh`, `.github/workflows/release.yml`

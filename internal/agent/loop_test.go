@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -178,5 +179,128 @@ func TestAgent_Run_ExceedingMaxTurnsReturnsError(t *testing.T) {
 	}
 	if len(client.requests) != 3 {
 		t.Errorf("len(client.requests) = %d, want 3 (MaxTurns)", len(client.requests))
+	}
+}
+
+func TestAgent_Run_OnMessageFiresForEveryAppendedMessageInOrder(t *testing.T) {
+	registry := tools.NewRegistry()
+	var called bool
+	_ = registry.Register(fakeTool{name: "fake_tool", called: &called})
+
+	client := &fakeClient{responses: []*llm.ChatResponse{
+		{Choices: []llm.Choice{{Message: assistantToolCallMsg("call_1", "fake_tool", `{}`)}}},
+		{Choices: []llm.Choice{{Message: llm.ChatMessage{Role: llm.RoleAssistant, Content: "final"}}}},
+	}}
+
+	ag := New(client, registry, "test-model", nil)
+	var seen []llm.ChatMessage
+	ag.OnMessage = func(m llm.ChatMessage) { seen = append(seen, m) }
+
+	messages, err := ag.Run(context.Background(), "sys prompt", "do it")
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	if len(seen) != len(messages) {
+		t.Fatalf("OnMessage fired %d times, want %d (one per message): %+v", len(seen), len(messages), seen)
+	}
+	for i := range messages {
+		if seen[i].Role != messages[i].Role || seen[i].Content != messages[i].Content {
+			t.Errorf("seen[%d] = %+v, want %+v", i, seen[i], messages[i])
+		}
+	}
+}
+
+func TestAgent_Continue_SeedsHistoryWithoutReEmittingIt(t *testing.T) {
+	registry := tools.NewRegistry()
+	client := &fakeClient{responses: []*llm.ChatResponse{
+		{Choices: []llm.Choice{{Message: llm.ChatMessage{Role: llm.RoleAssistant, Content: "continued answer"}}}},
+	}}
+
+	ag := New(client, registry, "test-model", nil)
+	var seen []llm.ChatMessage
+	ag.OnMessage = func(m llm.ChatMessage) { seen = append(seen, m) }
+
+	history := []llm.ChatMessage{
+		{Role: llm.RoleSystem, Content: "sys"},
+		{Role: llm.RoleUser, Content: "first message"},
+		{Role: llm.RoleAssistant, Content: "first answer"},
+	}
+
+	messages, err := ag.Continue(context.Background(), history, "second message")
+	if err != nil {
+		t.Fatalf("Continue: %v", err)
+	}
+
+	// history (3) + new user message + new assistant answer = 5
+	if len(messages) != 5 {
+		t.Fatalf("len(messages) = %d, want 5: %+v", len(messages), messages)
+	}
+	if messages[3].Content != "second message" {
+		t.Errorf("messages[3].Content = %q, want %q", messages[3].Content, "second message")
+	}
+
+	// OnMessage must fire only for the two NEW messages, not the
+	// pre-existing history (which is already persisted on disk).
+	if len(seen) != 2 {
+		t.Fatalf("OnMessage fired %d times, want 2 (only the new messages): %+v", len(seen), seen)
+	}
+	if seen[0].Content != "second message" || seen[1].Content != "continued answer" {
+		t.Errorf("seen = %+v, want [second message, continued answer]", seen)
+	}
+
+	// Continue must not mutate the caller's history slice.
+	if len(history) != 3 {
+		t.Errorf("caller's history slice was mutated: len = %d, want 3", len(history))
+	}
+}
+
+// fakeStreamingClient implements agent.StreamingChatCompleter: it only
+// ever serves CompleteStream (scripted responses + a scripted set of
+// deltas to hand to onDelta); Complete is not expected to be called by
+// the loop when a streaming client is configured, so it errors loudly
+// if that assumption is ever violated.
+type fakeStreamingClient struct {
+	responses []*llm.ChatResponse
+	deltas    [][]string // deltas[i] are handed to onDelta during call i
+	i         int
+}
+
+func (f *fakeStreamingClient) Complete(ctx context.Context, req llm.ChatRequest) (*llm.ChatResponse, error) {
+	return nil, fmt.Errorf("fakeStreamingClient.Complete should not be called when streaming is available")
+}
+
+func (f *fakeStreamingClient) CompleteStream(ctx context.Context, req llm.ChatRequest, onDelta func(string)) (*llm.ChatResponse, error) {
+	if f.i >= len(f.responses) {
+		return nil, context.DeadlineExceeded
+	}
+	if onDelta != nil {
+		for _, d := range f.deltas[f.i] {
+			onDelta(d)
+		}
+	}
+	resp := f.responses[f.i]
+	f.i++
+	return resp, nil
+}
+
+func TestAgent_Run_UsesStreamingClientWhenAvailable(t *testing.T) {
+	registry := tools.NewRegistry()
+	client := &fakeStreamingClient{
+		responses: []*llm.ChatResponse{
+			{Choices: []llm.Choice{{Message: llm.ChatMessage{Role: llm.RoleAssistant, Content: "Hello world"}}}},
+		},
+		deltas: [][]string{{"Hello", " ", "world"}},
+	}
+
+	var out bytes.Buffer
+	ag := New(client, registry, "test-model", &out)
+
+	_, err := ag.Run(context.Background(), "", "hi")
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if !strings.Contains(out.String(), "Hello world") {
+		t.Errorf("expected streamed deltas to reach Output, got: %q", out.String())
 	}
 }
