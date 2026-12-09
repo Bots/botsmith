@@ -1,4 +1,4 @@
-botsmith
+/botsmith
 *.o
 *.a
 .DS_Store
