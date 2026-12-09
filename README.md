@@ -3,8 +3,34 @@
 An autonomous coding agent CLI, in the same category as Claude Code, Codex
 CLI, and Hermes Agent. Single static binary, no runtime dependency.
 
-Status: **pre-MVP**. See [docs/mvp-plan.md](docs/mvp-plan.md) for the
-build plan and current scope.
+Status: **MVP shipped (v0.1.0)**. One-shot CLI, OpenAI-compatible
+provider, 4 tools, streaming output, resumable sessions. See
+[docs/mvp-plan.md](docs/mvp-plan.md) for the build plan, current scope,
+and what's deliberately not built yet.
+
+## Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Bots/botsmith/main/install.sh | sh
+```
+
+Downloads the right binary for your OS/arch from the
+[latest release](https://github.com/Bots/botsmith/releases) into
+`~/.local/bin` (override with `BOTSMITH_INSTALL_DIR`). No sudo. Linux
+and macOS only for now; Windows users grab `botsmith-windows-amd64.exe`
+directly from the releases page.
+
+## Use
+
+```bash
+export BOTSMITH_API_KEY=sk-...
+export BOTSMITH_BASE_URL=https://openrouter.ai/api/v1   # or omit for api.openai.com
+export BOTSMITH_MODEL=openai/gpt-4o-mini                 # any model slug that base URL serves
+
+botsmith "read go.mod and tell me the Go version"
+botsmith --yes "list the files in this directory"        # --yes skips the shell_exec confirmation
+botsmith --resume <session-id-printed-to-stderr> "now also run the tests"
+```
 
 ## Why
 
@@ -36,10 +62,10 @@ are the kind of surface area that causes identity/config drift once a
 project outgrows a single core team — deliberately deferred until the
 CLI core is solid. See docs/mvp-plan.md for exact MVP scope.
 
-## Build
+## Build from source
 
 ```bash
-go build ./cmd/botsmith
+go build -o botsmith ./cmd/botsmith
 ```
 
 ## License
