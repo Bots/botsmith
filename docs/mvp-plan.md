@@ -86,7 +86,7 @@ the loop itself is proven useful.
   JSON payload (from OpenAI's own docs) through `json.Unmarshal` into
   these structs without data loss.
 
-### M2 — non-streaming client
+### M2 — non-streaming client (done)
 - Files: `internal/llm/client.go`, `internal/llm/client_test.go`
 - `Client.Complete(ctx, ChatRequest) (ChatResponse, error)` — one HTTP
   POST, reads `BOTSMITH_API_KEY`/`BOTSMITH_BASE_URL`.
@@ -94,7 +94,7 @@ the loop itself is proven useful.
   no real network call in unit tests.
 - Validation: `go test ./internal/llm/...` passes.
 
-### M3 — tool registry + two tools
+### M3 — tool registry + two tools (done)
 - Files: `internal/tools/registry.go`, `internal/tools/read_file.go`,
   `internal/tools/write_file.go`
 - A `Tool` interface: `Name() string`, `Schema() json.RawMessage`,
