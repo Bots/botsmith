@@ -77,7 +77,7 @@ the loop itself is proven useful.
 - [x] go.mod, cmd/botsmith placeholder, README, LICENSE, repo pushed.
 - [x] Serena activated, baseline memories written.
 
-### M1 — static types and wire format
+### M1 — static types and wire format (done)
 - Files: `internal/llm/types.go`
 - Define the request/response structs for OpenAI-compatible chat
   completions: `ChatMessage{Role, Content, ToolCalls}`,
